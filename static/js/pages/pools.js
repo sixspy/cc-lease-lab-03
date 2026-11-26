@@ -1,5 +1,6 @@
 async function 刷新池表() {
-  const rows = await 租约台.getJSON('/api/资源池');
+  const 台账 = await 租约台.getJSON('/api/台账/池');
+  const rows = 台账.明细;
   const tb = document.getElementById('池表');
   tb.innerHTML = '';
   for (const r of rows) {
@@ -10,6 +11,7 @@ async function 刷新池表() {
       '<td>' + 租约台.安全文本(r.名称) + '</td>' +
       '<td><span>' + 租约台.安全文本(ratio.label) + '</span><div class="进度条"><i style="width:' + ratio.pct + '%"></i></div></td>' +
       '<td>' + (r.启用 ? '启用' : '禁用') + '</td>' +
+      '<td><span class="徽章 生效中">成 ' + 租约台.安全文本(r.占坑成功 || 0) + '</span> <span class="徽章 已回收">争 ' + 租约台.安全文本(r.争用失败 || 0) + '</span> <span class="徽章 已作废">影 ' + 租约台.安全文本(r.影子归档 || 0) + '</span></td>' +
       '<td class="工具条">' +
       '<button class="按钮" data-act="toggle" data-key="' + 租约台.安全文本(r.池键) + '" data-on="' + (r.启用 ? '0' : '1') + '">' + (r.启用 ? '禁用' : '启用') + '</button>' +
       '<button class="按钮 次" data-act="cap" data-key="' + 租约台.安全文本(r.池键) + '">+容量</button>' +

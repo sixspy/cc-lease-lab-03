@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import seed
-from app.services import 会话, 互证, 回收, 台账, 夹具, 租约, 续约, 说明, 资源
+from app.services import 会话, 互证, 回收, 台账, 夹具, 归档, 占坑, 租约, 续约, 说明, 资源
 
 _STATIC = Path(__file__).resolve().parent / "static"
 端口 = int(os.environ.get("端口", "8600"))
@@ -212,6 +212,29 @@ def create_app() -> FastAPI:
     @app.post("/api/互证/跑")
     def api_互证跑():
         return 互证.跑一次()
+
+    @app.get("/api/占坑/判据")
+    def api_占坑判据():
+        return 占坑.判据()
+
+    @app.get("/api/占坑")
+    def api_占坑列表():
+        return 占坑.列表()
+
+    @app.get("/api/占坑/切流")
+    def api_占坑切流(池键: str | None = None):
+        return 占坑.切流列表(池键)
+
+    @app.get("/api/占坑/归档")
+    def api_占坑归档(池键: str | None = None):
+        return 归档.列表(池键)
+
+    @app.get("/api/占坑/一条/{pitslot_id}")
+    def api_占坑一条(pitslot_id: str):
+        row = 占坑.一条(pitslot_id)
+        if not row:
+            return JSONResponse({"错误": "无此占坑"}, status_code=404)
+        return row
 
     @app.get("/api/留痕")
     def api_留痕():

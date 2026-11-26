@@ -53,6 +53,7 @@ def 入匣(body: dict) -> dict:
 def 确认回收(回收号: str) -> dict:
     conn = 连接()
     try:
+        conn.execute("BEGIN IMMEDIATE")
         row = conn.execute("SELECT * FROM 回收匣 WHERE 回收号=?", (回收号,)).fetchone()
         if not row:
             raise ValueError("无此回收记录")
@@ -62,10 +63,14 @@ def 确认回收(回收号: str) -> dict:
             "UPDATE 回收匣 SET 状态='已回收', 处置时=? WHERE 回收号=?",
             (校验.此刻(), 回收号),
         )
-        租约.标记回收(row["租约号"])
+        # 同连接同事务：闸内不再另开写连接，避免自锁。
+        租约.标记回收(row["租约号"], conn)
         _留痕(conn, "确认回收", row["租约号"], 回收号)
         conn.commit()
         return dict(conn.execute("SELECT * FROM 回收匣 WHERE 回收号=?", (回收号,)).fetchone())
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         conn.close()
 

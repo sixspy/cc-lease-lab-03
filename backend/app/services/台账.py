@@ -17,6 +17,18 @@ def 租约台账(池键: str | None = None) -> dict:
                 (p["池键"],),
             ).fetchall()
             状态分布 = {r["状态"]: r["c"] for r in 租约}
+            占坑成 = conn.execute(
+                "SELECT COUNT(*) FROM 占坑切流 WHERE 池键=? AND 结果='占坑成功'",
+                (p["池键"],),
+            ).fetchone()[0]
+            争用败 = conn.execute(
+                "SELECT COUNT(*) FROM 占坑切流 WHERE 池键=? AND 结果='争用失败'",
+                (p["池键"],),
+            ).fetchone()[0]
+            影子数 = conn.execute(
+                "SELECT COUNT(*) FROM 争用归档 WHERE 池键=? AND 影子状态='影子'",
+                (p["池键"],),
+            ).fetchone()[0]
             明细.append(
                 {
                     "池键": p["池键"],
@@ -26,6 +38,9 @@ def 租约台账(池键: str | None = None) -> dict:
                     "启用": bool(p["启用"]),
                     "状态分布": 状态分布,
                     "生效计数": 状态分布.get("生效中", 0) + 状态分布.get("已续约", 0),
+                    "占坑成功": 占坑成,
+                    "争用失败": 争用败,
+                    "影子归档": 影子数,
                 }
             )
         return {"生成于": 校验.此刻(), "池数": len(明细), "明细": 明细}

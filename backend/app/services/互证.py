@@ -7,6 +7,8 @@ from app.services import 校验, 说明
 def 跑一次() -> dict:
     conn = 连接()
     try:
+        # 台面轨与归档轨分立取数：先取一致快照，再落报告。
+        conn.execute("BEGIN")
         租约总数 = conn.execute("SELECT COUNT(*) FROM 租约").fetchone()[0]
         生效 = conn.execute(
             "SELECT COUNT(*) FROM 租约 WHERE 状态 IN ('生效中','已续约')"
@@ -16,9 +18,24 @@ def 跑一次() -> dict:
         占用按租约 = conn.execute(
             "SELECT COUNT(*) FROM 租约 WHERE 状态 IN ('生效中','已续约','待生效')"
         ).fetchone()[0]
+        占坑成功数 = conn.execute(
+            "SELECT COUNT(*) FROM 占坑切流 WHERE 结果='占坑成功'"
+        ).fetchone()[0]
+        争用失败数 = conn.execute(
+            "SELECT COUNT(*) FROM 占坑切流 WHERE 结果='争用失败'"
+        ).fetchone()[0]
+        影子归档数 = conn.execute("SELECT COUNT(*) FROM 争用归档").fetchone()[0]
+        非影子归档 = conn.execute(
+            "SELECT COUNT(*) FROM 争用归档 WHERE 影子状态 <> '影子'"
+        ).fetchone()[0]
         差异 = []
         if int(池已占合计) != int(占用按租约):
             差异.append(f"池已占合计 {池已占合计} 与未回收租约数 {占用按租约} 不一致")
+        if 非影子归档:
+            差异.append(f"争用归档有 {非影子归档} 条被标成正式占用，影子不得升格")
+        # 占坑轨与台面轨分别取数，不把影子并入池已占合计。
+        if 争用失败数 != 影子归档数:
+            差异.append(f"争用失败 {争用失败数} 条与影子归档 {影子归档数} 条对不上")
         禁用池租约 = conn.execute(
             """SELECT l.租约号 FROM 租约 l JOIN 资源池 p ON l.池键=p.池键
                WHERE p.启用=0 AND l.状态 IN ('生效中','已续约')"""
@@ -37,10 +54,24 @@ def 跑一次() -> dict:
         结论 = "租账互证通过" if 对齐 else "租账互证发现差异"
         摘要 = "；".join(差异) if 差异 else "资源池占用与租约台账一致"
         时刻 = 校验.此刻()
+        conn.commit()  # 结束读快照，再单事务写报告
         conn.execute(
-            """INSERT INTO 互证报告(时刻,结论,差异摘要,租约总数,生效中数,待回收数,池已占合计,是否对齐)
-               VALUES (?,?,?,?,?,?,?,?)""",
-            (时刻, 结论, 摘要, 租约总数, 生效, 待回收, 池已占合计, 1 if 对齐 else 0),
+            """INSERT INTO 互证报告(时刻,结论,差异摘要,租约总数,生效中数,待回收数,池已占合计,是否对齐,
+               占坑成功数,争用失败数,影子归档数)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+            (
+                时刻,
+                结论,
+                摘要,
+                租约总数,
+                生效,
+                待回收,
+                池已占合计,
+                1 if 对齐 else 0,
+                占坑成功数,
+                争用失败数,
+                影子归档数,
+            ),
         )
         报告号 = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
         conn.execute(
@@ -59,6 +90,9 @@ def 跑一次() -> dict:
             "待回收数": 待回收,
             "池已占合计": 池已占合计,
             "按租约计占用": 占用按租约,
+            "占坑成功数": 占坑成功数,
+            "争用失败数": 争用失败数,
+            "影子归档数": 影子归档数,
         }
         return 明细
     finally:

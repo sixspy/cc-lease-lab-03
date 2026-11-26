@@ -65,7 +65,45 @@ CREATE TABLE IF NOT EXISTS 互证报告 (
   生效中数 INTEGER NOT NULL,
   待回收数 INTEGER NOT NULL,
   池已占合计 INTEGER NOT NULL,
-  是否对齐 INTEGER NOT NULL
+  是否对齐 INTEGER NOT NULL,
+  占坑成功数 INTEGER NOT NULL DEFAULT 0,
+  争用失败数 INTEGER NOT NULL DEFAULT 0,
+  影子归档数 INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS 占坑 (
+  占坑号 TEXT PRIMARY KEY,
+  指纹 TEXT NOT NULL,
+  池键 TEXT NOT NULL,
+  租约号 TEXT NOT NULL,
+  租户 TEXT NOT NULL,
+  判据 TEXT NOT NULL,
+  占坑时 TEXT NOT NULL,
+  FOREIGN KEY (池键) REFERENCES 资源池(池键),
+  FOREIGN KEY (租约号) REFERENCES 租约(租约号)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS 占坑_池指纹 ON 占坑(池键, 指纹);
+CREATE TABLE IF NOT EXISTS 占坑切流 (
+  编号 INTEGER PRIMARY KEY AUTOINCREMENT,
+  时刻 TEXT NOT NULL,
+  池键 TEXT NOT NULL,
+  租约号 TEXT NOT NULL,
+  租户 TEXT NOT NULL,
+  结果 TEXT NOT NULL,
+  指纹 TEXT NOT NULL,
+  占坑号 TEXT NOT NULL DEFAULT '',
+  归档号 TEXT NOT NULL DEFAULT '',
+  拒因 TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS 争用归档 (
+  归档号 TEXT PRIMARY KEY,
+  池键 TEXT NOT NULL,
+  租约号 TEXT NOT NULL,
+  租户 TEXT NOT NULL,
+  影子状态 TEXT NOT NULL DEFAULT '影子',
+  原申领时 TEXT NOT NULL,
+  入档时 TEXT NOT NULL,
+  拒因 TEXT NOT NULL DEFAULT '',
+  指纹 TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS 操作留痕 (
   编号 INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -89,10 +127,23 @@ def _留痕(conn, 操作: str, 租约号: str = "", 池键: str = "", 详情: st
     )
 
 
+def _补列(conn) -> None:
+    已有 = {r["name"] for r in conn.execute("PRAGMA table_info(互证报告)").fetchall()}
+    新列 = [
+        ("占坑成功数", "INTEGER NOT NULL DEFAULT 0"),
+        ("争用失败数", "INTEGER NOT NULL DEFAULT 0"),
+        ("影子归档数", "INTEGER NOT NULL DEFAULT 0"),
+    ]
+    for 名, 型 in 新列:
+        if 名 not in 已有:
+            conn.execute(f"ALTER TABLE 互证报告 ADD COLUMN {名} {型}")
+
+
 def 初始化库() -> None:
     conn = 连接()
     try:
         conn.executescript(建表)
+        _补列(conn)
         n = conn.execute("SELECT COUNT(*) FROM 用户").fetchone()[0]
         if n == 0:
             conn.execute(

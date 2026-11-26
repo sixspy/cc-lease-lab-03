@@ -25,6 +25,35 @@
         <button class="按钮 琥珀" type="button" id="申领钮">申领</button>
       </div>
       <p class="消息" id="申领消息"></p>
+      <div class="占坑线">
+        <p class="说明">占坑判据：<span id="占坑判据">加载中…</span></p>
+        <div class="指标" id="占坑摘要"></div>
+      </div>
+    </section>
+    <section class="卷">
+      <h2>占坑切流册（旁路：成败双写）</h2>
+      <p class="说明">占坑成功与争用失败各留一行；争用失败只落此册与只读归档，不落生效租约。</p>
+      <table>
+        <thead><tr><th>时刻</th><th>池</th><th>租约号</th><th>租户</th><th>结果</th><th>占坑号 / 归档号</th><th>拒因</th></tr></thead>
+        <tbody id="占坑切流表"></tbody>
+      </table>
+    </section>
+    <section class="卷">
+      <h2>占坑台账（列表 · 点击看详情）</h2>
+      <p class="说明">占坑号与指纹落库后，读集合当场分叉：台面读租约与池已占，旁路读切流册与归档。</p>
+      <table>
+        <thead><tr><th>占坑号</th><th>指纹</th><th>池</th><th>租约号</th><th>租户</th><th>判据</th><th>占坑时</th></tr></thead>
+        <tbody id="占坑表"></tbody>
+      </table>
+      <pre class="输出" id="占坑详情"></pre>
+    </section>
+    <section class="卷">
+      <h2>争用归档（只读影子轨）</h2>
+      <p class="说明">影子状态恒为「影子」，只供互证引用，不进池已占与生效租约。</p>
+      <table>
+        <thead><tr><th>归档号</th><th>池</th><th>租约号</th><th>租户</th><th>影子状态</th><th>拒因</th><th>入档时</th></tr></thead>
+        <tbody id="归档表"></tbody>
+      </table>
     </section>
     <section class="卷">
       <div class="工具条">

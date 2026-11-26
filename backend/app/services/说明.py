@@ -45,6 +45,9 @@ def 概览() -> dict:
             "心跳条数": c("SELECT COUNT(*) FROM 心跳"),
             "回收匣待处置": c("SELECT COUNT(*) FROM 回收匣 WHERE 状态='待回收'"),
             "互证报告数": c("SELECT COUNT(*) FROM 互证报告"),
+            "占坑成功": c("SELECT COUNT(*) FROM 占坑切流 WHERE 结果='占坑成功'"),
+            "争用失败": c("SELECT COUNT(*) FROM 占坑切流 WHERE 结果='争用失败'"),
+            "影子归档": c("SELECT COUNT(*) FROM 争用归档 WHERE 影子状态='影子'"),
             "租账规": 租账规(),
         }
     finally:

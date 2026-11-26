@@ -116,6 +116,7 @@ th { color: var(--石板浅); font-weight: 600; }
 .按钮.琥珀 { background: var(--琥珀); color: var(--石板深); font-weight: 600; }
 .按钮.次 { background: var(--石板浅); }
 .按钮:disabled { opacity: 0.45; cursor: not-allowed; }
+.链接 { background: none; border: 0; padding: 0; color: #b45309; font: inherit; cursor: pointer; text-decoration: underline; }
 label { display: block; margin: 8px 0 4px; font-size: 13px; color: var(--线); }
 input, select, textarea {
   width: 100%;
@@ -129,6 +130,10 @@ input, select, textarea {
 .表单行 .项 { flex: 1; min-width: 160px; }
 .说明 { font-size: 13px; color: var(--线); line-height: 1.55; }
 .消息 { color: var(--险); font-size: 13px; min-height: 1.2em; }
+.消息.成 { color: #047857; }
+.消息.拒 { color: #b91c1c; font-weight: 600; }
+.占坑线 { margin-top: 8px; }
+.占坑线 .指标 { margin-top: 8px; }
 .工具条 { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 pre.输出 {
   background: #0f172a;
